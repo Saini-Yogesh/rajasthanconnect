@@ -237,7 +237,18 @@ function main() {
   if (!fs.existsSync(templatePath)) {
     throw new Error("dist/index.html not found — run `vite build` first.");
   }
-  const template = fs.readFileSync(templatePath, "utf8");
+  let template = fs.readFileSync(templatePath, "utf8");
+
+  // Inline the small main CSS bundle to eliminate render-blocking stylesheet request
+  template = template.replace(
+    /<link\s+rel="stylesheet"[^>]*href="(\/assets\/index-[^"]+\.css)"[^>]*>/g,
+    (match, href) => {
+      const cssPath = path.join(DIST, href.replace(/^\/+/, ""));
+      if (!fs.existsSync(cssPath)) return match;
+      const css = fs.readFileSync(cssPath, "utf8");
+      return `<style>${css}</style>`;
+    }
+  );
 
   const collections = [
     { file: "cities.json", prefix: "/cities", listSeo: LIST_SEO.cities, listLabel: "Cities", build: buildCitySEO },
