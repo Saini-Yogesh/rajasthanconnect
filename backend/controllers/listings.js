@@ -1,40 +1,77 @@
 import { supabase } from "../config/db.js";
+import redisClient from "../config/redis.js";
+
+const PHONE_REGEX = /^\+?[0-9\s\-()]{7,20}$/;
+
+function isValidHttpUrl(value) {
+  try {
+    const parsed = new URL(String(value).trim());
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 // Input Validation Helper for Business Listings
 export const validateListingData = (data) => {
   const errors = [];
-  const { businessName, category, city, phone, description } = data;
+  const {
+    businessName,
+    category,
+    subcategory,
+    city,
+    locationAddress,
+    phone,
+    whatsapp,
+    pricing,
+    imageUrl,
+    description,
+  } = data;
 
-  // Validate Business Name
-  if (!businessName || typeof businessName !== 'string' || businessName.trim().length < 3 || businessName.trim().length > 100) {
-    errors.push('Business Name must be between 3 and 100 characters.');
+  if (!businessName || typeof businessName !== "string" || businessName.trim().length < 3 || businessName.trim().length > 100) {
+    errors.push("Business Name must be between 3 and 100 characters.");
   }
 
-  // Validate Category
-  const allowedCategories = ['Guides', 'Hotels', 'Restaurants', 'Shops', 'Transport'];
+  const allowedCategories = ["Guides", "Hotels", "Restaurants", "Shops", "Transport"];
   if (!category || !allowedCategories.includes(category)) {
-    errors.push(`Category must be one of: ${allowedCategories.join(', ')}.`);
+    errors.push(`Category must be one of: ${allowedCategories.join(", ")}.`);
   }
 
-  // Validate City (supports all major cities now, not just a hardcoded list)
-  if (!city || typeof city !== 'string' || city.trim().length < 2) {
-    errors.push('City name is required.');
+  if (!subcategory || typeof subcategory !== "string" || subcategory.trim().length < 2 || subcategory.trim().length > 100) {
+    errors.push("Subcategory / specialty is required (2-100 characters).");
   }
 
-  // Validate Phone number (standard local/intl formats with digits, space, -, (, ))
-  const phoneRegex = /^\+?[0-9\s\-()]{7,20}$/;
-  if (!phone || typeof phone !== 'string' || !phoneRegex.test(phone.trim())) {
-    errors.push('Phone number is invalid. Please use a valid format (e.g. +91 98765 43210).');
+  if (!city || typeof city !== "string" || city.trim().length < 2) {
+    errors.push("City is required.");
   }
 
-  // Validate Description
-  if (!description || typeof description !== 'string' || description.trim().length < 20 || description.trim().length > 1000) {
-    errors.push('Description must be between 20 and 1000 characters to verify services.');
+  if (!locationAddress || typeof locationAddress !== "string" || locationAddress.trim().length < 5 || locationAddress.trim().length > 300) {
+    errors.push("Full address is required (5-300 characters).");
+  }
+
+  if (!phone || typeof phone !== "string" || !PHONE_REGEX.test(phone.trim())) {
+    errors.push("Phone number is invalid. Please use a valid format (e.g. +91 98765 43210).");
+  }
+
+  if (whatsapp && (typeof whatsapp !== "string" || !PHONE_REGEX.test(whatsapp.trim()))) {
+    errors.push("WhatsApp number is invalid. Please use a valid format (e.g. +91 98765 43210).");
+  }
+
+  if (!pricing || typeof pricing !== "string" || pricing.trim().length < 2 || pricing.trim().length > 150) {
+    errors.push("Pricing / rate details are required (e.g. INR 1500 per tour).");
+  }
+
+  if (!imageUrl || typeof imageUrl !== "string" || !isValidHttpUrl(imageUrl)) {
+    errors.push("A valid Image URL (starting with http:// or https://) is required.");
+  }
+
+  if (!description || typeof description !== "string" || description.trim().length < 20 || description.trim().length > 1000) {
+    errors.push("Description must be between 20 and 1000 characters to verify services.");
   }
 
   return {
     isValid: errors.length === 0,
-    errors
+    errors,
   };
 };
 
@@ -70,7 +107,18 @@ export const getListings = async (req, res) => {
  */
 export const createListing = async (req, res) => {
   try {
-    const { businessName, category, city, phone, description } = req.body;
+    const {
+      businessName,
+      category,
+      subcategory,
+      city,
+      locationAddress,
+      phone,
+      whatsapp,
+      pricing,
+      imageUrl,
+      description,
+    } = req.body;
 
     const validation = validateListingData(req.body);
     if (!validation.isValid) {
@@ -80,25 +128,36 @@ export const createListing = async (req, res) => {
       });
     }
 
+    const normalizedCityId = city.trim().toLowerCase().replace(/\s+/g, "-");
+    const cleanPhone = phone.trim();
+    const cleanWhatsapp = whatsapp?.trim() || cleanPhone;
+
     // Insert listing into Supabase table
     const { data, error } = await supabase
       .from("directory_listings")
       .insert([{
-        city_id: city.toLowerCase(),
-        title: businessName,
-        category: category,
-        subcategory: category === "Guides" ? "Tour Guide" : "Services",
+        city_id: normalizedCityId,
+        title: businessName.trim(),
+        category,
+        subcategory: subcategory.trim(),
         rating: 5.0,
-        location_address: `${city}, Rajasthan`,
-        contact_phone: phone,
-        whatsapp: phone,
-        description: description,
-        pricing: "Contact for pricing",
+        location_address: locationAddress.trim(),
+        contact_phone: cleanPhone,
+        whatsapp: cleanWhatsapp,
+        description: description.trim(),
+        pricing: pricing.trim(),
+        image_url: imageUrl.trim(),
         is_verified: false
       }])
       .select();
 
     if (error) throw error;
+
+    if (process.env.ENABLE_REDIS === "true" && redisClient) {
+      redisClient.del(["/api/listings", `/api/listings?cityId=${normalizedCityId}`]).catch((err) => {
+        console.error("Failed to invalidate listings cache:", err);
+      });
+    }
 
     // Send email using EmailJS if configured
     try {
@@ -112,11 +171,16 @@ export const createListing = async (req, res) => {
           template_id: templateId,
           user_id: publicKey,
           template_params: {
-            businessName,
+            businessName: businessName.trim(),
             category,
-            city,
-            phone,
-            description,
+            subcategory: subcategory.trim(),
+            city: normalizedCityId,
+            locationAddress: locationAddress.trim(),
+            phone: cleanPhone,
+            whatsapp: cleanWhatsapp,
+            pricing: pricing.trim(),
+            imageUrl: imageUrl.trim(),
+            description: description.trim(),
           },
         };
         if (process.env.EMAILJS_LISTING_PRIVATE_KEY) {

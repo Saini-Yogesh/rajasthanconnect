@@ -97,21 +97,40 @@ function buildListingSEO(listing, id) {
 
 function renderItemBody(item, prefix, label, backLabel) {
   const heading = item.title || item.name || label;
-  const paragraphs = [
-    item.description,
-    item.summary,
-    item.history,
-    item.cultural_significance,
-    item.process_description,
-    item.significance,
-    item.architecture,
-    item.origin_story,
-    item.guidelines,
-  ]
-    .filter((v) => typeof v === "string" && v.trim().length > 0)
-    .slice(0, 4);
+  const sections = [
+    { title: "Overview", text: item.overview || item.description || item.summary || item.importance || item.biography },
+    { title: "History & Background", text: item.history || item.origin_story || item.cultural_significance },
+    { title: "Architecture & Craft", text: item.architecture_style || item.architecture || item.process_description },
+    { title: "Climate & Geography", text: item.climate },
+    { title: "Traditions & Details", text: item.rituals || item.significance || item.guidelines || item.nutritional_value },
+  ].filter((s) => typeof s.text === "string" && s.text.trim().length > 0);
 
   const location = item.city || item.city_name || item.location || item.location_address || item.region || item.division;
+  const bestTime = item.best_time || item.best_time_to_visit;
+
+  const faqs = Array.isArray(item.faq) ? item.faq.filter((f) => f?.q && f?.a) : [];
+  const relatedLinks = [];
+  if (item.city_id) {
+    relatedLinks.push({ href: `/cities/${item.city_id}`, label: `Explore ${item.city_id.replace(/-/g, " ")} Travel Guide` });
+  }
+  if (item.district_id) {
+    relatedLinks.push({ href: `/districts/${item.district_id}`, label: `Explore ${item.district_id.replace(/-/g, " ")}` });
+  }
+  if (Array.isArray(item.related_city_ids)) {
+    item.related_city_ids.slice(0, 4).forEach((cid) => {
+      relatedLinks.push({ href: `/cities/${cid}`, label: cid.replace(/-/g, " ") });
+    });
+  }
+  if (Array.isArray(item.related_food_ids)) {
+    item.related_food_ids.slice(0, 4).forEach((fid) => {
+      relatedLinks.push({ href: `/foods/${fid}`, label: fid.replace(/-/g, " ") });
+    });
+  }
+  if (Array.isArray(item.related_festival_ids)) {
+    item.related_festival_ids.slice(0, 4).forEach((fid) => {
+      relatedLinks.push({ href: `/festivals/${fid}`, label: fid.replace(/-/g, " ") });
+    });
+  }
 
   return `
     <main style="max-width:960px;margin:0 auto;padding:2rem 1rem;font-family:Inter,sans-serif;color:#1f2937">
@@ -121,9 +140,21 @@ function renderItemBody(item, prefix, label, backLabel) {
       <h1>${escapeHtml(heading)}</h1>
       ${location ? `<p><strong>Location:</strong> ${escapeHtml(location)}</p>` : ""}
       ${item.category ? `<p><strong>Category:</strong> ${escapeHtml(item.category)}</p>` : ""}
-      ${item.best_time_to_visit ? `<p><strong>Best Time to Visit:</strong> ${escapeHtml(item.best_time_to_visit)}</p>` : ""}
+      ${item.headquarters ? `<p><strong>Headquarters:</strong> ${escapeHtml(item.headquarters)}</p>` : ""}
+      ${item.division ? `<p><strong>Division:</strong> ${escapeHtml(item.division)}</p>` : ""}
+      ${item.population ? `<p><strong>Population:</strong> ${escapeHtml(Number(item.population).toLocaleString("en-IN"))}</p>` : ""}
+      ${item.area_sq_km ? `<p><strong>Area:</strong> ${escapeHtml(Number(item.area_sq_km).toLocaleString("en-IN"))} km&sup2;</p>` : ""}
+      ${item.reign_period ? `<p><strong>Reign Period:</strong> ${escapeHtml(item.reign_period)}</p>` : ""}
       ${item.timings ? `<p><strong>Timings:</strong> ${escapeHtml(item.timings)}</p>` : ""}
-      ${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("\n      ")}
+      ${item.entry_fee ? `<p><strong>Entry Fee:</strong> ${escapeHtml(item.entry_fee)}</p>` : ""}
+      ${bestTime ? `<p><strong>Best Time to Visit:</strong> ${escapeHtml(bestTime)}</p>` : ""}
+      ${item.pricing ? `<p><strong>Pricing:</strong> ${escapeHtml(item.pricing)}</p>` : ""}
+      ${item.travel_tips ? `<p><strong>Travel Tips:</strong> ${escapeHtml(item.travel_tips)}</p>` : ""}
+      ${sections.map((s) => `<section><h2>${escapeHtml(s.title)}</h2><p>${escapeHtml(s.text)}</p></section>`).join("\n      ")}
+      ${Array.isArray(item.ingredients) && item.ingredients.length ? `<section><h2>Ingredients</h2><ul>${item.ingredients.map((ing) => `<li>${escapeHtml(ing)}</li>`).join("")}</ul></section>` : ""}
+      ${Array.isArray(item.recipe) && item.recipe.length ? `<section><h2>Recipe Steps</h2><ol>${item.recipe.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol></section>` : ""}
+      ${faqs.length ? `<section><h2>Frequently Asked Questions</h2>${faqs.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join("")}</section>` : ""}
+      ${relatedLinks.length ? `<nav aria-label="Related Rajasthan Guides"><h2>Related Guides</h2><ul>${relatedLinks.map((l) => `<li><a href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a></li>`).join("")}</ul></nav>` : ""}
     </main>`;
 }
 
@@ -149,7 +180,7 @@ function applySeoToTemplate(template, seo, bodyHtml) {
   const kw = seo.keywords || "Rajasthan tourism, Rajasthan travel guide, Jaipur Udaipur Jaisalmer";
   const img = seo.image || SITE.defaultImage;
   const pageUrl = seo.url || `${SITE.url}/`;
-  const robots = seo.robots || "index, follow";
+  const robots = seo.robots || "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
   const type = seo.type || "website";
 
   let html = template;

@@ -96,7 +96,7 @@ function touristDestinationSchema({ name, description, url, image }) {
   };
 }
 
-function landmarkSchema({ name, description, url, image, city }) {
+function landmarkSchema({ name, description, url, image, city, coords }) {
   return {
     "@type": "LandmarksOrHistoricalBuildings",
     name,
@@ -111,7 +111,37 @@ function landmarkSchema({ name, description, url, image, city }) {
         addressCountry: "IN",
       },
     }),
+    ...(coords?.lat && coords?.lng && {
+      geo: {
+        "@type": "GeoCoordinates",
+        latitude: coords.lat,
+        longitude: coords.lng,
+      },
+    }),
   };
+}
+
+function faqSchema(faqs = []) {
+  const valid = (Array.isArray(faqs) ? faqs : []).filter((f) => f?.q && f?.a);
+  if (!valid.length) return null;
+  return {
+    "@type": "FAQPage",
+    mainEntity: valid.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: f.a,
+      },
+    })),
+  };
+}
+
+function formatSlugLabel(slug) {
+  if (!slug) return "";
+  return String(slug)
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function eventSchema({ name, description, url, image, location }) {
@@ -131,14 +161,33 @@ function eventSchema({ name, description, url, image, location }) {
   };
 }
 
-function recipeSchema({ name, description, url, image }) {
+function recipeSchema({ name, description, url, image, ingredients, instructions, nutrition }) {
+  const steps = Array.isArray(instructions)
+    ? instructions.filter(Boolean).map((text, idx) => ({
+        "@type": "HowToStep",
+        position: idx + 1,
+        text: String(text),
+      }))
+    : undefined;
   return {
     "@type": "Recipe",
     name,
     description,
     url,
     image: image || SITE.defaultImage,
+    recipeCategory: "Rajasthani Dish",
     recipeCuisine: "Rajasthani",
+    prepTime: "PT15M",
+    cookTime: "PT30M",
+    totalTime: "PT45M",
+    ...(Array.isArray(ingredients) && ingredients.length > 0 && { recipeIngredient: ingredients }),
+    ...(steps && steps.length > 0 && { recipeInstructions: steps }),
+    ...(nutrition && {
+      nutrition: {
+        "@type": "NutritionInformation",
+        description: String(nutrition),
+      },
+    }),
     author: { "@type": "Organization", name: SITE.name },
   };
 }
@@ -181,12 +230,12 @@ export const LIST_SEO = {
       "things to do Rajasthan",
       "Rajasthan trip planner"
     ),
-    url: SITE.url,
+    url: buildUrl("/"),
     schema: graph(
       {
         "@type": "WebSite",
         name: SITE.name,
-        url: SITE.url,
+        url: buildUrl("/"),
         description: "Rajasthan tourism portal — cities, culture, food, festivals & travel planning.",
         potentialAction: {
           "@type": "SearchAction",
@@ -197,7 +246,7 @@ export const LIST_SEO = {
       touristDestinationSchema({
         name: "Rajasthan, India",
         description: "The Land of Kings — desert forts, royal palaces, folk arts and vibrant festivals.",
-        url: SITE.url,
+        url: buildUrl("/"),
       })
     ),
   },
@@ -239,9 +288,9 @@ export const LIST_SEO = {
   }),
 
   districts: listPage({
-    title: "All 33 Districts of Rajasthan — Complete District Guide",
+    title: "All Districts of Rajasthan — Complete 41+ District Travel Guide",
     description:
-      "Explore all 33 districts of Rajasthan — Jaipur, Jodhpur, Udaipur, Jaisalmer, Barmer, Bikaner, Alwar & more. Desert, hills, lakes & sacred towns.",
+      "Explore all 41+ districts of Rajasthan — Jaipur, Jodhpur, Udaipur, Jaisalmer, Barmer, Bikaner, Alwar & more. Desert, hills, lakes & sacred towns.",
     keywords: buildKeywords(
       "Rajasthan districts",
       "33 districts Rajasthan",
@@ -620,7 +669,22 @@ export function buildCitySEO(city, id) {
         { name: "Cities", url: buildUrl("/cities") },
         { name, url },
       ]),
-      touristDestinationSchema({ name: `${name}, Rajasthan`, description: city.description, url, image: city.imageUrl })
+      touristDestinationSchema({
+        name: `${name}, Rajasthan`,
+        description: city.description,
+        url,
+        image: city.imageUrl || city.image_url,
+      }),
+      faqSchema([
+        city.best_time && {
+          q: `What is the best time to visit ${name}, Rajasthan?`,
+          a: `The best time to visit ${name} is ${city.best_time}.`,
+        },
+        city.transport_info?.airport && {
+          q: `How to reach ${name} by air or rail?`,
+          a: [city.transport_info.airport, city.transport_info.railway].filter(Boolean).join(" "),
+        },
+      ])
     ),
   };
 }
@@ -636,14 +700,23 @@ export function buildPlaceSEO(place, id) {
     };
   }
   const title = place.title;
-  const city = place.city || place.city_name || "";
+  const city = place.city || place.city_name || formatSlugLabel(place.city_id) || "";
   const url = buildUrl(`/places/${id}`);
   const category = place.category || "heritage site";
+  const image = place.imageUrls?.[0] || place.image_urls?.[0];
+  const summary = place.overview || place.history || place.description || category;
+  const practicalInfo = [
+    place.timings && `Timings: ${place.timings}`,
+    place.entry_fee && `Entry: ${place.entry_fee}`,
+    place.best_time && `Best time: ${place.best_time}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const desc = truncateDesc(
-    `Visit ${title}${city ? ` in ${city}, Rajasthan` : ", Rajasthan"} — ${place.description || category}. Timings, entry fee, history & travel tips.`
+    `${title}${city ? ` (${city}, Rajasthan)` : ", Rajasthan"} — ${practicalInfo ? `${practicalInfo}. ` : ""}${summary}`
   );
   return {
-    title: `${title}${city ? ` ${city}` : ""} Rajasthan — Guide & Timings`,
+    title: `${title}${city ? `, ${city}` : ""} — Timings, Entry Fee & Guide ${YEAR}`,
     description: desc,
     keywords: buildKeywords(
       title,
@@ -653,10 +726,11 @@ export function buildPlaceSEO(place, id) {
       `${title} entry fee`,
       `${title} history`,
       city && `${title} ${city}`,
+      city && `places to visit in ${city}`,
       category,
       "Rajasthan forts and palaces"
     ),
-    image: place.imageUrls?.[0] || place.image_urls?.[0],
+    image,
     url,
     schema: graph(
       breadcrumbSchema([
@@ -664,7 +738,15 @@ export function buildPlaceSEO(place, id) {
         { name: "Places", url: buildUrl("/places") },
         { name: title, url },
       ]),
-      landmarkSchema({ name: title, description: place.description, url, image: place.imageUrls?.[0], city })
+      landmarkSchema({
+        name: title,
+        description: summary,
+        url,
+        image,
+        city,
+        coords: place.map_coords,
+      }),
+      faqSchema(place.faq)
     ),
   };
 }
@@ -682,22 +764,26 @@ export function buildFoodSEO(food, id) {
   const title = food.title;
   const origin = food.origin || food.city || "";
   const url = buildUrl(`/foods/${id}`);
+  const image = food.imageUrl || food.image_url;
+  const summary = food.history || food.description || "";
+  const topIngredients = Array.isArray(food.ingredients) ? food.ingredients.slice(0, 4).join(", ") : "";
   const desc = truncateDesc(
-    `${title} — authentic Rajasthani dish${origin ? ` from ${origin}` : ""}. ${food.description || ""} Recipe, ingredients, history & best places to eat.`
+    `${title} — authentic Rajasthani dish${origin ? ` from ${origin}` : ""}. ${topIngredients ? `Made with ${topIngredients}. ` : ""}${summary} Step-by-step recipe & best places to eat.`
   );
   return {
-    title: `${title} Recipe — Rajasthani Food Guide`,
+    title: `${title} Recipe — Authentic Rajasthani Dish${origin ? ` (${origin})` : ""} & Steps`,
     description: desc,
     keywords: buildKeywords(
       title,
       `${title} recipe`,
       `how to make ${title}`,
       `${title} Rajasthan`,
+      `${title} ingredients`,
       "Rajasthani food",
       "Rajasthani cuisine",
       origin && `${title} ${origin}`
     ),
-    image: food.imageUrl || food.image_url,
+    image,
     url,
     schema: graph(
       breadcrumbSchema([
@@ -705,7 +791,15 @@ export function buildFoodSEO(food, id) {
         { name: "Foods", url: buildUrl("/foods") },
         { name: title, url },
       ]),
-      recipeSchema({ name: title, description: food.description, url, image: food.imageUrl })
+      recipeSchema({
+        name: title,
+        description: summary,
+        url,
+        image,
+        ingredients: food.ingredients,
+        instructions: food.recipe,
+        nutrition: food.nutritional_value,
+      })
     ),
   };
 }
@@ -722,12 +816,18 @@ export function buildFestivalSEO(festival, id) {
   }
   const title = festival.title;
   const url = buildUrl(`/festivals/${id}`);
-  const location = festival.city || festival.location || "Rajasthan";
+  const location =
+    festival.city ||
+    festival.location ||
+    (Array.isArray(festival.locations) ? festival.locations.join(", ") : "") ||
+    "Rajasthan";
+  const image = festival.imageUrls?.[0] || festival.image_urls?.[0];
+  const summary = festival.importance || festival.history || festival.description || "";
   const desc = truncateDesc(
-    `${title} in ${location}, Rajasthan — ${festival.importance || festival.description || ""} Dates, travel tips, dress code & how to experience it.`
+    `${title} in ${location}, Rajasthan — ${festival.date_approximate_english ? `Celebrated in ${festival.date_approximate_english}. ` : ""}${summary} Dates, rituals, dress code & travel tips.`
   );
   return {
-    title: `${title} Rajasthan — Dates, Guide & Travel Tips`,
+    title: `${title} Rajasthan ${YEAR} — Dates, Rituals & Travel Guide`,
     description: desc,
     keywords: buildKeywords(
       title,
@@ -738,7 +838,7 @@ export function buildFestivalSEO(festival, id) {
       `${title} dress code`,
       "Rajasthan festivals"
     ),
-    image: festival.imageUrls?.[0] || festival.image_urls?.[0],
+    image,
     url,
     schema: graph(
       breadcrumbSchema([
@@ -746,7 +846,17 @@ export function buildFestivalSEO(festival, id) {
         { name: "Festivals", url: buildUrl("/festivals") },
         { name: title, url },
       ]),
-      eventSchema({ name: `${title}, Rajasthan`, description: festival.importance, url, location })
+      eventSchema({ name: `${title}, Rajasthan`, description: summary, url, image, location }),
+      faqSchema([
+        festival.date_approximate_english && {
+          q: `When is ${title} celebrated in Rajasthan?`,
+          a: `${title} is typically celebrated in ${festival.date_approximate_english}${festival.date_hindi_month ? ` (${festival.date_hindi_month})` : ""}.`,
+        },
+        festival.dress_code && {
+          q: `What is the dress code for ${title}?`,
+          a: festival.dress_code,
+        },
+      ])
     ),
   };
 }
@@ -795,16 +905,18 @@ export function buildRulerSEO(ruler, id) {
     };
   }
   const name = ruler.name;
-  const dynasty = ruler.dynasty || ruler.kingdom || "";
+  const dynasty = ruler.dynasty || ruler.kingdom || formatSlugLabel(ruler.dynasty_id) || "";
+  const reign = ruler.reign_period || "";
   const url = buildUrl(`/rulers/${id}`);
+  const image = ruler.image_url || ruler.imageUrl;
   const desc = truncateDesc(
-    `${name}${dynasty ? ` of ${dynasty}` : ""} — Rajput ruler of Rajasthan. ${ruler.biography || ""} Battles, legacy & history of the Land of Kings.`
+    `${name}${dynasty ? ` (${dynasty})` : ""}${reign ? ` — Ruled ${reign}.` : " — Rajput ruler of Rajasthan."} ${ruler.biography || ""} Battles, monuments & legacy.`
   );
   return {
-    title: `${name} — Rajput King of Rajasthan History`,
+    title: `${name}${reign ? ` (${reign})` : ""} — History, Battles & Biography`,
     description: desc,
-    keywords: buildKeywords(name, `${name} biography`, dynasty, "Rajput king", "Rajasthan history", "Rajasthan rulers"),
-    image: ruler.image_url || ruler.imageUrl,
+    keywords: buildKeywords(name, `${name} biography`, `${name} history`, dynasty, "Rajput king", "Rajasthan history", "Rajasthan rulers"),
+    image,
     url,
     schema: graph(
       breadcrumbSchema([
@@ -812,7 +924,17 @@ export function buildRulerSEO(ruler, id) {
         { name: "History & Culture", url: buildUrl("/history-culture") },
         { name: name, url },
       ]),
-      articleSchema({ name, description: ruler.biography, url })
+      articleSchema({ name, description: ruler.biography, url, image }),
+      faqSchema([
+        reign && {
+          q: `When did ${name} rule?`,
+          a: `${name}${dynasty ? ` of the ${dynasty}` : ""} ruled during ${reign}.`,
+        },
+        Array.isArray(ruler.monuments_built) && ruler.monuments_built.length > 0 && {
+          q: `What monuments were built by ${name}?`,
+          a: `${name} is associated with ${ruler.monuments_built.join(", ")}.`,
+        },
+      ])
     ),
   };
 }
@@ -1092,22 +1214,31 @@ export function buildDistrictSEO(district, id) {
   }
   const name = district.name;
   const url = buildUrl(`/districts/${id}`);
-  const division = district.division ? ` in the ${district.division}. ` : "";
+  const division = district.division || "";
+  const hq = district.headquarters || name;
+  const facts = [
+    division && `Division: ${division}`,
+    hq && `HQ: ${hq}`,
+    district.population && `Population: ${Number(district.population).toLocaleString("en-IN")}`,
+    district.area_sq_km && `Area: ${Number(district.area_sq_km).toLocaleString("en-IN")} km²`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const desc = truncateDesc(
-    `${name} District Rajasthan travel guide ${YEAR} — ${division}${district.history || district.description || ""} History, climate, major cities, and heritage sites.`
+    `${name} District, Rajasthan — ${facts ? `${facts}. ` : ""}${district.history || district.description || ""} Climate, history & tourist places.`
   );
   return {
-    title: `${name} District Rajasthan — History & Travel Guide`,
+    title: `${name} District, Rajasthan — Headquarters, Map, Population & History`,
     description: desc,
     keywords: buildKeywords(
       `${name} district`,
       `${name} Rajasthan`,
-      `${name} history`,
-      `visit ${name}`,
-      `${name} headquarter`,
-      `${name} division`,
+      `${name} district history`,
+      `${name} district population`,
+      `${name} headquarters`,
+      division,
       `${name} climate`,
-      `cities in ${name}`
+      `places in ${name}`
     ),
     image: district.image_url || district.imageUrl,
     url,
@@ -1117,7 +1248,17 @@ export function buildDistrictSEO(district, id) {
         { name: "Districts", url: buildUrl("/districts") },
         { name, url },
       ]),
-      touristDestinationSchema({ name: `${name} District, Rajasthan`, description: district.history || district.description, url, image: district.image_url })
+      touristDestinationSchema({ name: `${name} District, Rajasthan`, description: district.history || district.description, url, image: district.image_url }),
+      faqSchema([
+        hq && {
+          q: `What is the headquarters and division of ${name} District?`,
+          a: `The administrative headquarters of ${name} District is ${hq}${division ? `, under ${division}` : ""}.`,
+        },
+        district.climate && {
+          q: `What is the climate of ${name} District, Rajasthan?`,
+          a: district.climate,
+        },
+      ])
     ),
   };
 }

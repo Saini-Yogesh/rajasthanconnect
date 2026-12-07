@@ -5,6 +5,7 @@ import { API_BASE_URL, fetchJson } from "../../config/api.js";
 import "./CultureDetail.css";
 import useSEO from "../../hooks/useSEO";
 import { buildCultureSEO } from "../../utils/seo";
+import { formatReviewDate } from "../../utils/display";
 
 export default function CultureDetail() {
   const { id } = useParams();
@@ -236,13 +237,9 @@ export default function CultureDetail() {
                           <span className="revRating">★ {rev.rating}/5</span>
                         </div>
                         <p className="revComment">{rev.comment}</p>
-                        <span className="revDate">
-                          {new Date(rev.createdAt || rev.created_at).toLocaleDateString(undefined, {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })}
-                        </span>
+                        {formatReviewDate(rev) && (
+                          <span className="revDate">{formatReviewDate(rev)}</span>
+                        )}
                       </div>
                     ))
                   ) : (

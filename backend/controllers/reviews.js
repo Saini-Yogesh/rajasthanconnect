@@ -1,4 +1,5 @@
 import { supabase } from "../config/db.js";
+import redisClient from "../config/redis.js";
 
 /**
  * Get all reviews for a specific item
@@ -14,6 +15,7 @@ export const getReviews = async (req, res) => {
       .order("created_at", { ascending: false });
 
     if (error) throw error;
+    res.set("Cache-Control", "no-store");
     res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -47,6 +49,15 @@ export const createReview = async (req, res) => {
       .select();
 
     if (error) throw error;
+
+    // Clear any previously cached review list for this item in Redis
+    if (process.env.ENABLE_REDIS === "true" && redisClient) {
+      const cacheKey = `/api/reviews/${encodeURIComponent(itemId)}/${encodeURIComponent(itemType)}`;
+      redisClient.del([cacheKey, `/api/reviews/${itemId}/${itemType}`]).catch((err) => {
+        console.error("Failed to invalidate review cache:", err);
+      });
+    }
+
     res.status(201).json(data[0]);
   } catch (err) {
     res.status(500).json({ error: err.message });

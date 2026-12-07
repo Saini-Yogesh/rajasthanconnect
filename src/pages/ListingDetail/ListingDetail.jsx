@@ -4,6 +4,7 @@ import { Compass, MapPin, Phone, MessageSquare, ShieldCheck, Star, Send, ArrowLe
 import { API_BASE_URL, fetchJson } from '../../config/api.js';
 import './ListingDetail.css';
 import useSEO from '../../hooks/useSEO';
+import { formatReviewDate } from '../../utils/display';
 
 export default function ListingDetail() {
   const { id } = useParams();
@@ -73,7 +74,11 @@ export default function ListingDetail() {
         author: reviewAuthor || 'Anonymous Traveler'
       })
     })
-      .then(res => res.json())
+      .then(async res => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to post review');
+        return data;
+      })
       .then(newReview => {
         setReviews(prev => [newReview, ...prev]);
         setReviewAuthor('');
@@ -241,9 +246,9 @@ export default function ListingDetail() {
                         </div>
                       </div>
                       <p className="reviewComment">{rev.comment}</p>
-                      <span className="reviewDate">
-                        {new Date(rev.created_at).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}
-                      </span>
+                      {formatReviewDate(rev) && (
+                        <span className="reviewDate">{formatReviewDate(rev)}</span>
+                      )}
                     </div>
                   ))
                 )}

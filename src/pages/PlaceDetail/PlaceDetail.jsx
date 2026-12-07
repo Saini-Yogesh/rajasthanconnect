@@ -6,6 +6,7 @@ import './PlaceDetail.css';
 import useSEO from '../../hooks/useSEO';
 import { buildPlaceSEO } from '../../utils/seo';
 import { cultureTopicKey, cultureTopicLink } from '../../utils/culture';
+import { formatReviewDate } from '../../utils/display';
 
 export default function PlaceDetail() {
   const { id } = useParams();
@@ -74,7 +75,11 @@ export default function PlaceDetail() {
         author: reviewAuthor || 'Anonymous Traveler'
       })
     })
-      .then(res => res.json())
+      .then(async res => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to post review');
+        return data;
+      })
       .then(newReview => {
         setReviews(prev => [newReview, ...prev]);
         setReviewAuthor('');
@@ -343,9 +348,9 @@ export default function PlaceDetail() {
                           <span className="revRating">★ {rev.rating}/5</span>
                         </div>
                         <p className="revComment">{rev.comment}</p>
-                        <span className="revDate">
-                          {new Date(rev.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
-                        </span>
+                        {formatReviewDate(rev) && (
+                          <span className="revDate">{formatReviewDate(rev)}</span>
+                        )}
                       </div>
                     ))
                   ) : (

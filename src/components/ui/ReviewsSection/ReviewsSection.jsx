@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Send, Star } from "lucide-react";
 import { API_BASE_URL } from "../../../config/api";
 import "./ReviewsSection.css";
+import { formatReviewDate } from "../../../utils/display";
 
 export default function ReviewsSection({ itemId, itemType }) {
   const [reviews, setReviews] = useState([]);
@@ -121,13 +122,9 @@ export default function ReviewsSection({ itemId, itemType }) {
                 </span>
               </div>
               <p className="revComment">{rev.comment}</p>
-              <span className="revDate">
-                {new Date(rev.createdAt || rev.created_at).toLocaleDateString(undefined, {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </span>
+              {formatReviewDate(rev) && (
+                <span className="revDate">{formatReviewDate(rev)}</span>
+              )}
             </div>
           ))
         ) : (

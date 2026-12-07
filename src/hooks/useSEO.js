@@ -12,7 +12,7 @@ export default function useSEO({
   image,
   url,
   schema,
-  robots = "index, follow",
+  robots = "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
   type = "website",
 }) {
   useEffect(() => {

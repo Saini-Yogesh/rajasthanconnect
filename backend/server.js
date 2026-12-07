@@ -119,8 +119,17 @@ const rateLimiter = (limitWindowMs, maxRequests) => {
 // Apply rate limiter specifically to AI endpoints to safeguard Groq API quotas
 app.use("/api/ai", rateLimiter(60000, 15), aiRouter);
 
-// Apply cache middleware to API endpoints (caches GET requests for 1 day)
-app.use("/api", cache(86400), apiRouter);
+// Apply cache middleware to API endpoints (caches GET requests for 1 day),
+// bypassing live user-generated /reviews endpoints so new comments appear immediately on refresh.
+const apiCache = cache(86400);
+app.use(
+  "/api",
+  (req, res, next) => {
+    if (req.path.startsWith("/reviews")) return next();
+    return apiCache(req, res, next);
+  },
+  apiRouter,
+);
 
 app.get("/health", (req, res) => {
   res.json({
