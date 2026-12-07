@@ -9,6 +9,9 @@ Disallow: /uimzf
 Disallow: /uimzf-*
 Disallow: /sup.ve
 Disallow: /qhqzf
+Disallow: /lazq
+Disallow: /4/
+Disallow: /*.bzs
 Disallow: /*?bgn=
 Disallow: /api/
 Disallow: /health
@@ -20,6 +23,9 @@ Disallow: /wqk
 Disallow: /uimzf*
 Disallow: /sup.ve
 Disallow: /qhqzf
+Disallow: /lazq
+Disallow: /4/
+Disallow: /*.bzs
 Disallow: /*?bgn=
 Disallow: /api/
 

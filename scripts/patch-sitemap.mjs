@@ -101,16 +101,12 @@ for (const route of DYNAMIC_ROUTES) {
   }
 }
 
-// Culture pages (folk arts, handicrafts, attire also under /culture/:id for backwards compat)
-const cultureFiles = ['folk_arts.json', 'handicrafts.json', 'attire.json'];
-const cultureIds = new Set();
-for (const file of cultureFiles) {
-  loadIds(file).forEach((id) => cultureIds.add(id));
-}
+// Culture pages (only cultural_etiquette uses /culture/:id as canonical)
+const cultureIds = loadIds('cultural_etiquette.json');
 for (const id of cultureIds) {
   urls.push(entry(`${SITE}/culture/${id}`, '0.6', 'monthly'));
 }
-console.log(`  culture pages: ${cultureIds.size} URLs → /culture/:id`);
+console.log(`  culture pages: ${cultureIds.length} URLs → /culture/:id`);
 
 const xml = [
   '<?xml version="1.0" encoding="UTF-8"?>',

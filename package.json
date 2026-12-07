@@ -11,7 +11,7 @@
     "generate:sitemap": "node scripts/generate-sitemap.js",
     "sitemap:patch": "node scripts/patch-sitemap.mjs",
     "db:sync": "node backend/config/db-sync.js",
-    "build": "vite build",
+    "build": "node scripts/generate-sitemap.js && vite build && node scripts/prerender.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "start:api": "npm start --prefix backend"

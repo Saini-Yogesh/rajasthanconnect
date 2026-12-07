@@ -74,12 +74,9 @@ function loadIds(filename) {
 }
 
 function loadCultureIds() {
-  const files = ["folk_arts.json", "handicrafts.json", "attire.json", "cultural_etiquette.json"];
-  const ids = new Set();
-  for (const file of files) {
-    loadIds(file).forEach((id) => ids.add(id));
-  }
-  return [...ids];
+  // Only cultural_etiquette uses /culture/:id as its canonical URL;
+  // folk_arts, handicrafts, and attire have their own dedicated routes.
+  return loadIds("cultural_etiquette.json");
 }
 
 function entry(loc, priority, changefreq) {

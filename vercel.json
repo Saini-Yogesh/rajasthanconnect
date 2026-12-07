@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/festivals/gangaur", "destination": "/festivals/gangaur-festival", "permanent": true },
+    { "source": "/rulers/maharaja-sawai-jai-singh", "destination": "/rulers/sawai-jai-singh-ii", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ],

@@ -25,7 +25,7 @@ export default function InfiniteGrid({
   emptyMsg,
   emptyAction,
   columns = "3",
-  disablePagination = false,
+  disablePagination = true,
 }) {
   const cols = parseInt(columns, 10) || 3;
   const pageSize = cols * 3;
