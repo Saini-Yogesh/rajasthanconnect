@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "publisher": {
+    "name": "Rajasthan Connect",
+    "domain": "rajasthanconnect.in",
+    "url": "https://www.rajasthanconnect.in/"
+  },
+  "documentation": "https://www.rajasthanconnect.in/llms.txt",
+  "sitemap": "https://www.rajasthanconnect.in/sitemap.xml",
+  "entries": [
+    {
+      "id": "urn:air:rajasthanconnect.in:web:travel-guide",
+      "displayName": "Rajasthan Connect Travel & Heritage Guide",
+      "description": "Comprehensive tourism, culture, forts, palaces, festivals, cuisine, districts, and local directory encyclopedia for Rajasthan, India.",
+      "type": "web-resource",
+      "url": "https://www.rajasthanconnect.in/",
+      "documentationUrl": "https://www.rajasthanconnect.in/llms.txt",
+      "representativeQueries": [
+        "Rajasthan travel guide and itinerary",
+        "Forts and palaces in Jaipur, Udaipur, Jodhpur, and Jaisalmer",
+        "Rajasthani food recipes and festivals",
+        "Rajasthan districts and verified local guides"
+      ]
+    },
+    {
+      "id": "urn:air:rajasthanconnect.in:tool:trip-planner",
+      "displayName": "Rajasthan AI Trip Planner",
+      "description": "Interactive AI-powered itinerary planner for cities, heritage sites, and cultural experiences across Rajasthan.",
+      "type": "web-application",
+      "url": "https://www.rajasthanconnect.in/planner",
+      "representativeQueries": [
+        "Plan a 5 day Rajasthan trip",
+        "Jaipur Udaipur Jaisalmer itinerary"
+      ]
+    },
+    {
+      "id": "urn:air:rajasthanconnect.in:tool:ai-assistant",
+      "displayName": "Rajasthan AI Travel Assistant",
+      "description": "Conversational travel assistant for Rajasthan tourism, history, timings, food, and local recommendations.",
+      "type": "web-application",
+      "url": "https://www.rajasthanconnect.in/ai-assistant",
+      "representativeQueries": [
+        "Best time to visit Amber Fort",
+        "Traditional Rajasthani dishes to try"
+      ]
+    },
+    {
+      "id": "urn:air:rajasthanconnect.in:catalog:directory",
+      "displayName": "Rajasthan Local Services Directory",
+      "description": "Verified local tour guides, heritage hotels, traditional restaurants, and handicraft shops across Rajasthan.",
+      "type": "catalog",
+      "url": "https://www.rajasthanconnect.in/directory",
+      "representativeQueries": [
+        "Find verified tour guides in Jaipur",
+        "Heritage hotels in Udaipur and Jodhpur"
+      ]
+    }
+  ]
+}

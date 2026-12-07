@@ -10,9 +10,9 @@ export default function HeroSection({ greeting }) {
         <source
           media="(max-width: 767px)"
           srcSet="
-            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=9:16&w=400&q=60&fm=webp 400w,
-            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=9:16&w=600&q=60&fm=webp 600w,
-            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=9:16&w=800&q=60&fm=webp 800w
+            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=9:16&w=400&q=50&fm=webp 400w,
+            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=9:16&w=600&q=50&fm=webp 600w,
+            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=9:16&w=800&q=50&fm=webp 800w
           "
           sizes="100vw"
         />
@@ -20,14 +20,14 @@ export default function HeroSection({ greeting }) {
         <source
           media="(min-width: 768px)"
           srcSet="
-            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=16:9&w=1000&q=60&fm=webp 1000w,
-            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=16:9&w=1400&q=60&fm=webp 1400w,
-            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=16:9&w=1920&q=60&fm=webp 1920w
+            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=16:9&w=1000&q=50&fm=webp 1000w,
+            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=16:9&w=1400&q=50&fm=webp 1400w,
+            https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=16:9&w=1920&q=50&fm=webp 1920w
           "
           sizes="100vw"
         />
         <img
-          src="https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=16:9&w=1200&q=60&fm=webp"
+          src="https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&ar=16:9&w=1200&q=50&fm=webp"
           alt="Royal Palace of Rajasthan"
           className="heroBackgroundImage"
           fetchPriority="high"
