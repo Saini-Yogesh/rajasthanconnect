@@ -11,7 +11,7 @@ export const RAJASTHAN_STATS = [
     link: "/cities",
   },
   {
-    value: "33",
+    value: "41+",
     label: "Districts",
     detail: "From Thar dunes to Aravalli hills",
     link: "/districts",

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Compass } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api.js';
 import './HistoryCulture.css';
@@ -83,6 +84,25 @@ export default function HistoryCulture() {
 
             {activeSection === 'etiquette' && (
               <EtiquettePanel />
+            )}
+
+            {cultureTopics.some((t) => !t.sourceType || t.sourceType === 'etiquette') && (
+              <section style={{ marginTop: '2rem', padding: '1.25rem', background: '#fff', borderRadius: '12px', border: '1px solid #e5e7eb' }}>
+                <h2 style={{ marginBottom: '0.75rem', fontSize: '1.2rem' }}>Cultural Etiquette &amp; Traditions Guides</h2>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {cultureTopics
+                    .filter((t) => !t.sourceType || t.sourceType === 'etiquette')
+                    .map((t) => (
+                      <Link
+                        key={t.id}
+                        to={`/culture/${t.id}`}
+                        style={{ padding: '6px 12px', borderRadius: '999px', background: '#fff7ed', color: '#c2410c', fontSize: '0.85rem', textDecoration: 'none', border: '1px solid #fed7aa' }}
+                      >
+                        {t.title}
+                      </Link>
+                    ))}
+                </div>
+              </section>
             )}
           </div>
         )}

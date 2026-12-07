@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Clock, MapPin, Compass, AlertCircle, Sparkles, Send } from 'lucide-react';
-import { API_BASE_URL, fetchJson } from '../../config/api.js';
+import { Clock, MapPin, Compass, AlertCircle } from 'lucide-react';
+import { fetchJson } from '../../config/api.js';
 import './PlaceDetail.css';
 import useSEO from '../../hooks/useSEO';
 import { buildPlaceSEO } from '../../utils/seo';
 import { cultureTopicKey, cultureTopicLink } from '../../utils/culture';
-import { formatReviewDate } from '../../utils/display';
+import ReviewsSection from '../../components/ui/ReviewsSection/ReviewsSection';
 
 export default function PlaceDetail() {
   const { id } = useParams();
@@ -14,34 +14,24 @@ export default function PlaceDetail() {
   
   useSEO(buildPlaceSEO(place, id));
 
-  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [allRulers, setAllRulers] = useState([]);
   const [allFoods, setAllFoods] = useState([]);
   const [allFestivals, setAllFestivals] = useState([]);
   const [allCulture, setAllCulture] = useState([]);
 
-  // Review Form state
-  const [reviewAuthor, setReviewAuthor] = useState('');
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewComment, setReviewComment] = useState('');
-  const [submittingReview, setSubmittingReview] = useState(false);
-  const [reviewMsg, setReviewMsg] = useState('');
-
   useEffect(() => {
     setLoading(true);
-    // Fetch Place detail, reviews, and related nodes
+    // Fetch Place detail and related nodes
     Promise.all([
       fetchJson(`/api/places/${id}`),
-      fetch(`${API_BASE_URL}/api/reviews/${id}/place`).then(res => res.ok ? res.json() : []),
       fetchJson('/api/history').catch(() => []),
       fetchJson('/api/foods').catch(() => []),
       fetchJson('/api/festivals').catch(() => []),
       fetchJson('/api/culture').catch(() => [])
     ])
-      .then(([placeData, reviewsData, rulersData, foodsData, festivalsData, cultureData]) => {
+      .then(([placeData, rulersData, foodsData, festivalsData, cultureData]) => {
         setPlace(placeData);
-        setReviews(reviewsData);
         setAllRulers(rulersData || []);
         setAllFoods(foodsData || []);
         setAllFestivals(festivalsData || []);
@@ -58,41 +48,6 @@ export default function PlaceDetail() {
   const relatedFoods = allFoods.filter(f => place?.related_food_ids?.includes(f.id));
   const relatedFestivals = allFestivals.filter(f => place?.related_festival_ids?.includes(f.id));
   const relatedCulture = allCulture.filter(c => place?.related_culture_ids?.includes(c.id));
-
-  const handleSubmitReview = (e) => {
-    e.preventDefault();
-    if (!reviewComment.trim()) return;
-
-    setSubmittingReview(true);
-    fetch(`${API_BASE_URL}/api/reviews`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        itemId: id,
-        itemType: 'place',
-        rating: reviewRating,
-        comment: reviewComment,
-        author: reviewAuthor || 'Anonymous Traveler'
-      })
-    })
-      .then(async res => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to post review');
-        return data;
-      })
-      .then(newReview => {
-        setReviews(prev => [newReview, ...prev]);
-        setReviewAuthor('');
-        setReviewComment('');
-        setReviewRating(5);
-        setReviewMsg('Thank you! Your review has been logged successfully.');
-        setSubmittingReview(false);
-      })
-      .catch(err => {
-        console.error('Failed to post review:', err);
-        setSubmittingReview(false);
-      });
-  };
 
   if (loading) {
     return (
@@ -299,65 +254,7 @@ export default function PlaceDetail() {
               </div>
 
               {/* REVIEWS SECTION */}
-              <div className="reviewsBlockCard">
-                <h3>Reviews & Experiences ({reviews.length})</h3>
-                
-                {/* Form */}
-                <form className="reviewSubmitForm" onSubmit={handleSubmitReview}>
-                  <h4>Leave Your Review</h4>
-                  {reviewMsg && <p className="reviewSuccessMsg">{reviewMsg}</p>}
-                  
-                  <div className="formRow">
-                    <input 
-                      type="text" 
-                      placeholder="Your name..."
-                      value={reviewAuthor}
-                      onChange={(e) => setReviewAuthor(e.target.value)}
-                    />
-                    <select 
-                      value={reviewRating}
-                      onChange={(e) => setReviewRating(Number(e.target.value))}
-                    >
-                      <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
-                      <option value="4">⭐⭐⭐⭐ (4/5)</option>
-                      <option value="3">⭐⭐⭐ (3/5)</option>
-                      <option value="2">⭐⭐ (2/5)</option>
-                      <option value="1">⭐ (1/5)</option>
-                    </select>
-                  </div>
-                  
-                  <textarea 
-                    placeholder="Share your travel experiences, ticketing tips, guide availability..."
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    required
-                  ></textarea>
-
-                  <button type="submit" className="btnSubmitReview" disabled={submittingReview}>
-                    <Send size={14} /> Submit Review
-                  </button>
-                </form>
-
-                {/* List */}
-                <div className="reviewsList">
-                  {reviews.length > 0 ? (
-                    reviews.map(rev => (
-                      <div className="reviewItemCard" key={rev.id}>
-                        <div className="reviewHeader">
-                          <strong>{rev.author}</strong>
-                          <span className="revRating">★ {rev.rating}/5</span>
-                        </div>
-                        <p className="revComment">{rev.comment}</p>
-                        {formatReviewDate(rev) && (
-                          <span className="revDate">{formatReviewDate(rev)}</span>
-                        )}
-                      </div>
-                    ))
-                  ) : (
-                    <p className="noReviewsYet">No reviews yet. Be the first to share your experience!</p>
-                  )}
-                </div>
-              </div>
+              <ReviewsSection itemId={id} itemType="place" />
 
             </div>
           </div>

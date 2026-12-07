@@ -1,23 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Compass, MapPin, Phone, MessageSquare, ShieldCheck, Star, Send, ArrowLeft } from 'lucide-react';
-import { API_BASE_URL, fetchJson } from '../../config/api.js';
+import { Compass, MapPin, Phone, MessageSquare, ShieldCheck, Star, ArrowLeft } from 'lucide-react';
+import { fetchJson } from '../../config/api.js';
 import './ListingDetail.css';
 import useSEO from '../../hooks/useSEO';
-import { formatReviewDate } from '../../utils/display';
+import ReviewsSection from '../../components/ui/ReviewsSection/ReviewsSection';
 
 export default function ListingDetail() {
   const { id } = useParams();
   const [listing, setListing] = useState(null);
-  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // Review Form state
-  const [reviewAuthor, setReviewAuthor] = useState('');
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewComment, setReviewComment] = useState('');
-  const [submittingReview, setSubmittingReview] = useState(false);
-  const [reviewMsg, setReviewMsg] = useState('');
 
   // Copy state
   const [copiedText, setCopiedText] = useState('');
@@ -30,7 +22,7 @@ export default function ListingDetail() {
 
   const parseNumbers = (numStr) => {
     if (!numStr) return [];
-    return numStr.split(/[,;\/]+/).map(n => n.trim()).filter(Boolean);
+    return numStr.split(/[,;/]+/).map(n => n.trim()).filter(Boolean);
   };
 
   // SEO
@@ -43,13 +35,9 @@ export default function ListingDetail() {
 
   useEffect(() => {
     setLoading(true);
-    Promise.all([
-      fetchJson(`/api/listings/${id}`),
-      fetch(`${API_BASE_URL}/api/reviews/${id}/listing`).then(res => res.ok ? res.json() : [])
-    ])
-      .then(([listingData, reviewsData]) => {
+    fetchJson(`/api/listings/${id}`)
+      .then((listingData) => {
         setListing(listingData);
-        setReviews(reviewsData);
         setLoading(false);
       })
       .catch(err => {
@@ -57,41 +45,6 @@ export default function ListingDetail() {
         setLoading(false);
       });
   }, [id]);
-
-  const handleSubmitReview = (e) => {
-    e.preventDefault();
-    if (!reviewComment.trim()) return;
-
-    setSubmittingReview(true);
-    fetch(`${API_BASE_URL}/api/reviews`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        itemId: id,
-        itemType: 'listing',
-        rating: reviewRating,
-        comment: reviewComment,
-        author: reviewAuthor || 'Anonymous Traveler'
-      })
-    })
-      .then(async res => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to post review');
-        return data;
-      })
-      .then(newReview => {
-        setReviews(prev => [newReview, ...prev]);
-        setReviewAuthor('');
-        setReviewComment('');
-        setReviewRating(5);
-        setReviewMsg('Thank you! Your review has been logged successfully.');
-        setSubmittingReview(false);
-      })
-      .catch(err => {
-        console.error('Failed to post review:', err);
-        setSubmittingReview(false);
-      });
-  };
 
   if (loading) {
     return (
@@ -162,7 +115,7 @@ export default function ListingDetail() {
                     />
                   ))}
                 </div>
-                <span className="ratingText"><strong>{listing.rating || '5.0'}</strong> ({reviews.length} reviews)</span>
+                <span className="ratingText"><strong>{listing.rating || '5.0'}</strong> Verified Rating</span>
               </div>
             </div>
 
@@ -183,78 +136,7 @@ export default function ListingDetail() {
             </div>
 
             {/* Reviews Section */}
-            <div className="listingReviewsCard">
-              <h2>Traveler Reviews ({reviews.length})</h2>
-
-              {/* Review Input Form */}
-              <form onSubmit={handleSubmitReview} className="listingReviewForm">
-                <h3>Write a Review</h3>
-                {reviewMsg && <p className="reviewSuccessMsg">{reviewMsg}</p>}
-                
-                <div className="reviewFormRow">
-                  <div className="formGroup">
-                    <label>Your Name</label>
-                    <input 
-                      type="text" 
-                      placeholder="e.g. Rahul Sharma"
-                      value={reviewAuthor}
-                      onChange={(e) => setReviewAuthor(e.target.value)}
-                    />
-                  </div>
-                  <div className="formGroup">
-                    <label>Rating</label>
-                    <select 
-                      value={reviewRating} 
-                      onChange={(e) => setReviewRating(Number(e.target.value))}
-                    >
-                      <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
-                      <option value="4">⭐⭐⭐⭐ Good</option>
-                      <option value="3">⭐⭐⭐ Average</option>
-                      <option value="2">⭐⭐ Fair</option>
-                      <option value="1">⭐ Poor</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="formGroup">
-                  <label>Comment</label>
-                  <textarea 
-                    rows="4" 
-                    placeholder="Share your experience working with this service provider..."
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    required
-                  ></textarea>
-                </div>
-
-                <button type="submit" className="btnSubmitReview" disabled={submittingReview}>
-                  {submittingReview ? 'Submitting...' : <><Send size={16} /> Post Review</>}
-                </button>
-              </form>
-
-              {/* Reviews List */}
-              <div className="reviewsFeed">
-                {reviews.length === 0 ? (
-                  <p className="noReviewsYet">No reviews yet. Be the first to share your experience!</p>
-                ) : (
-                  reviews.map((rev) => (
-                    <div className="reviewFeedItem" key={rev.id}>
-                      <div className="reviewItemHeader">
-                        <strong>{rev.author}</strong>
-                        <div className="ratingBadge">
-                          <Star size={12} className="starFilled" /> {rev.rating}/5
-                        </div>
-                      </div>
-                      <p className="reviewComment">{rev.comment}</p>
-                      {formatReviewDate(rev) && (
-                        <span className="reviewDate">{formatReviewDate(rev)}</span>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-
-            </div>
+            <ReviewsSection itemId={id} itemType="listing" />
 
           </div>
 

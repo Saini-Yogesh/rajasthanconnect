@@ -1,26 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { Compass, Send } from "lucide-react";
-import { API_BASE_URL, fetchJson } from "../../config/api.js";
+import { Compass } from "lucide-react";
+import { fetchJson } from "../../config/api.js";
 import "./CultureDetail.css";
 import useSEO from "../../hooks/useSEO";
 import { buildCultureSEO } from "../../utils/seo";
-import { formatReviewDate } from "../../utils/display";
+import ReviewsSection from "../../components/ui/ReviewsSection/ReviewsSection";
 
 export default function CultureDetail() {
   const { id } = useParams();
   const [topic, setTopic] = useState(null);
-  const [reviews, setReviews] = useState([]);
   const [allCities, setAllCities] = useState([]);
   const [allFestivals, setAllFestivals] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // Review form states
-  const [reviewAuthor, setReviewAuthor] = useState("");
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewComment, setReviewComment] = useState("");
-  const [submittingReview, setSubmittingReview] = useState(false);
-  const [reviewMsg, setReviewMsg] = useState("");
 
   useSEO(buildCultureSEO(topic, id));
 
@@ -28,13 +20,11 @@ export default function CultureDetail() {
     setLoading(true);
     Promise.all([
       fetchJson(`/api/culture/${id}`),
-      fetch(`${API_BASE_URL}/api/reviews/${id}/culture`).then((res) => (res.ok ? res.json() : [])),
       fetchJson("/api/cities").catch(() => []),
       fetchJson("/api/festivals").catch(() => []),
     ])
-      .then(([topicData, reviewsData, citiesData, festsData]) => {
+      .then(([topicData, citiesData, festsData]) => {
         setTopic(topicData);
-        setReviews(reviewsData || []);
         setAllCities(citiesData || []);
         setAllFestivals(festsData || []);
         setLoading(false);
@@ -44,42 +34,6 @@ export default function CultureDetail() {
         setLoading(false);
       });
   }, [id]);
-
-  const handleSubmitReview = (e) => {
-    e.preventDefault();
-    if (!reviewComment) return;
-
-    setSubmittingReview(true);
-    setReviewMsg("");
-
-    fetch(`${API_BASE_URL}/api/reviews`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        itemId: id,
-        itemType: "culture",
-        rating: reviewRating,
-        comment: reviewComment,
-        author: reviewAuthor || "Anonymous Traveler",
-      }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to post review");
-        return res.json();
-      })
-      .then((newRev) => {
-        setReviews((prev) => [newRev, ...prev]);
-        setReviewAuthor("");
-        setReviewComment("");
-        setReviewRating(5);
-        setReviewMsg("Thank you for sharing your experience!");
-        setSubmittingReview(false);
-      })
-      .catch((err) => {
-        console.error(err);
-        setSubmittingReview(false);
-      });
-  };
 
   const relatedCities = allCities.filter((c) =>
     topic?.related_city_ids?.includes(c.id),
@@ -190,63 +144,7 @@ export default function CultureDetail() {
               )}
 
               {/* REVIEWS BLOCK */}
-              <div className="reviewsBlockCard">
-                <h3>Traveler Reviews & Experiences ({reviews.length})</h3>
-
-                <form className="reviewSubmitForm" onSubmit={handleSubmitReview}>
-                  <h4>Share Your Experience</h4>
-                  {reviewMsg && <p className="reviewSuccessMsg">{reviewMsg}</p>}
-
-                  <div className="formRow">
-                    <input
-                      type="text"
-                      placeholder="Your name..."
-                      value={reviewAuthor}
-                      onChange={(e) => setReviewAuthor(e.target.value)}
-                    />
-                    <select
-                      value={reviewRating}
-                      onChange={(e) => setReviewRating(Number(e.target.value))}
-                    >
-                      <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
-                      <option value="4">⭐⭐⭐⭐ (4/5)</option>
-                      <option value="3">⭐⭐⭐ (3/5)</option>
-                      <option value="2">⭐⭐ (2/5)</option>
-                      <option value="1">⭐ (1/5)</option>
-                    </select>
-                  </div>
-
-                  <textarea
-                    placeholder="Tell other travelers about where to buy authentic crafts, see performances, or what custom values to keep in mind..."
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    required
-                  ></textarea>
-
-                  <button type="submit" className="btnSubmitReview" disabled={submittingReview}>
-                    <Send size={12} /> Submit Comments
-                  </button>
-                </form>
-
-                <div className="reviewsList">
-                  {reviews.length > 0 ? (
-                    reviews.map((rev) => (
-                      <div className="reviewItemCard" key={rev.id}>
-                        <div className="reviewHeader">
-                          <strong>{rev.author}</strong>
-                          <span className="revRating">★ {rev.rating}/5</span>
-                        </div>
-                        <p className="revComment">{rev.comment}</p>
-                        {formatReviewDate(rev) && (
-                          <span className="revDate">{formatReviewDate(rev)}</span>
-                        )}
-                      </div>
-                    ))
-                  ) : (
-                    <p className="noReviewsYet">No experience reviews shared yet. Be the first!</p>
-                  )}
-                </div>
-              </div>
+              <ReviewsSection itemId={id} itemType="culture" />
             </div>
           </div>
         </div>

@@ -1,15 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Compass, Sparkles, MapPin, Calendar, CircleDollarSign, Loader2, ArrowRight } from 'lucide-react';
-import { API_BASE_URL } from '../../config/api.js';
+import { API_BASE_URL, fetchJson } from '../../config/api.js';
 import './TripPlanner.css';
 import useSEO from '../../hooks/useSEO';
 import { LIST_SEO } from '../../utils/seo';
+
+const FALLBACK_START_CITIES = [
+  { id: 'jaipur', name: 'Jaipur' },
+  { id: 'jodhpur', name: 'Jodhpur' },
+  { id: 'udaipur', name: 'Udaipur' },
+  { id: 'jaisalmer', name: 'Jaisalmer' },
+  { id: 'bikaner', name: 'Bikaner' },
+  { id: 'pushkar', name: 'Pushkar' },
+  { id: 'mount-abu', name: 'Mount Abu' },
+];
 
 export default function TripPlanner() {
   useSEO(LIST_SEO.planner);
 
   // Wizard states
+  const [cities, setCities] = useState(FALLBACK_START_CITIES);
   const [startingCity, setStartingCity] = useState('Jaipur');
+
+  useEffect(() => {
+    fetchJson('/api/cities')
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setCities([...data].sort((a, b) => a.name.localeCompare(b.name)));
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [days, setDays] = useState(3);
   const [budget, setBudget] = useState(15000);
   const [selectedInterests, setSelectedInterests] = useState(['History', 'Food', 'Culture']);
@@ -101,10 +122,9 @@ export default function TripPlanner() {
                 <div className="formGroup">
                   <label><MapPin size={16} /> Starting City</label>
                   <select value={startingCity} onChange={(e) => setStartingCity(e.target.value)}>
-                    <option value="Jaipur">Jaipur (Pink City)</option>
-                    <option value="Jodhpur">Jodhpur (Blue City)</option>
-                    <option value="Udaipur">Udaipur (City of Lakes)</option>
-                    <option value="Jaisalmer">Jaisalmer (Golden City)</option>
+                    {cities.map((c) => (
+                      <option key={c.id} value={c.name}>{c.name}</option>
+                    ))}
                   </select>
                 </div>
 

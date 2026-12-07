@@ -32,7 +32,7 @@ const NAV_GROUPS = [
     id: "explore",
     items: [
       { to: "/cities", icon: MapPin, label: "Royal Cities", desc: "Jaipur, Jodhpur, Udaipur & more" },
-      { to: "/districts", icon: Building, label: "Districts", desc: "All 33 districts of Rajasthan" },
+      { to: "/districts", icon: Building, label: "Districts", desc: "All 41+ districts of Rajasthan" },
       { to: "/places", icon: Compass, label: "Places & Forts", desc: "Heritage sites and landmarks" },
       { to: "/experiences", icon: Star, label: "Unique Experiences", desc: "Desert safaris, palace stays" },
       { to: "/royal-weddings", icon: Crown, label: "Royal Wedding Venues", desc: "Palaces & heritage venues" },
